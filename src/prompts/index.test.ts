@@ -849,7 +849,10 @@ describe("registerAllPrompts", () => {
 
     it("waits for the user, warns that update replaces every line, and does not promise a state change", () => {
       const text = build({ resource_id: "30888", consignes: "RTT le 12" });
-      expect(text).toContain("ATTENDRE la validation de l'utilisateur");
+      expect(text).toContain("ne pas écrire avant un « oui » explicite");
+      // A bare day count is entered directly (rule validated 2026-12-01).
+      expect(text).toContain("saisir directement, sans poser de question");
+      expect(text).toContain("N premiers jours ouvrés du mois");
       expect(text).toContain("remplace tout le tableau");
       expect(text).toContain("`state` n'est pas modifiable ici");
       expect(text).toContain("Consignes de l'utilisateur : « RTT le 12 »");

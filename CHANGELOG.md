@@ -7,6 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Workflow `saisir_cra` : quand l'utilisateur donne seulement un nombre de jours, le CRA est saisi directement sur les N premiers jours ouvrés du mois, sans question ni validation intermédiaire (règle validée le 2026-12-01).
 - Nouveau workflow `creer_commande` (prompt et outil `boond_workflow_creer_commande`) : vérifier qu'aucune commande n'existe, demander « On la crée depuis une commande client ? », extraire du BDC n° de commande, dates, prix total et conditions de règlement (société facturée, client final en commentaire), ou sans BDC calculer jours ouvrés × TJM de vente et demander en cas d'écart avec la prestation ; toujours demander le délai de paiement, cocher l'accord client, relier la prestation et vérifier les coordonnées de facturation.
 - `boond_orders_create` / `boond_orders_update` : `paymentTerm` (délai de paiement, `setting.paymentTerm`), `billingDetailId` (coordonnées de facturation) et `deliveryIds` (prestations reliées). Sans `paymentTerm`, BoondManager met 30 j net (observé le 2026-12-01). Corps dérivés du modèle lu en API, pas encore éprouvés en écriture.
 - `boond_positionings_update` : prix de vente, coût journalier et jours vendus (`averageDailyPriceExcludingTax`, `averageDailyCost`, `numberOfDaysInvoicedOrQuantity`), jusqu'ici saisis dans l'interface. Pas encore éprouvé en écriture.
