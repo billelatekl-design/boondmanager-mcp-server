@@ -628,6 +628,13 @@ export const PositioningUpdateSchema = z
     startDate: z.string().optional().describe("Date de d\u00e9but (YYYY-MM-DD, ou cha\u00eene vide pour effacer)"),
     endDate: z.string().optional().describe("Date de fin (YYYY-MM-DD, ou cha\u00eene vide pour effacer)"),
     informationComments: z.string().max(250).optional().describe("Commentaires (max 250 caract\u00e8res)"),
+    averageDailyPriceExcludingTax: z.number().nonnegative().optional().describe("Tarif de vente journalier HT (TJM vendu)"),
+    averageDailyCost: z.number().nonnegative().optional().describe("Coût journalier moyen HT (CJM / prix d'achat)"),
+    numberOfDaysInvoicedOrQuantity: z
+      .number()
+      .nonnegative()
+      .optional()
+      .describe("Nombre de jours vendus (BoondManager calcule CA, coût et marge à partir des trois champs)"),
   })
   .strict();
 
@@ -743,7 +750,7 @@ export const ResourceTechnicalDataUpdateSchema = z
         "'merge' (défaut) enrichit le DT sans rien écraser. 'replace' remplace intégralement chaque champ fourni."
       ),
     title: z.string().optional().describe("Titre / poste actuel."),
-    summary: z.string().optional().describe("Résumé / synthèse du parcours."),
+    summary: z.string().max(1000).optional().describe("Résumé / synthèse du parcours (1 000 caractères max, sinon 422)."),
     skills: z.string().optional().describe("Compétences libres, séparées par virgule (ex: 'Python, AWS, GCP')."),
     experience: z.number().int().min(0).optional().describe("Années d'expérience."),
     training: z.string().optional().describe("Formations / parcours académique."),
@@ -771,7 +778,7 @@ export const CandidateTechnicalDataUpdateSchema = z
         "'merge' (défaut) enrichit le DT sans rien écraser. 'replace' remplace intégralement chaque champ fourni."
       ),
     title: z.string().optional().describe("Titre / poste."),
-    summary: z.string().optional().describe("Résumé / synthèse du parcours (Profile Summary)."),
+    summary: z.string().max(1000).optional().describe("Résumé / synthèse du parcours (Profile Summary, 1 000 caractères max, sinon 422)."),
     skills: z.string().optional().describe("Compétences libres, séparées par virgule."),
     experience: z
       .number()
@@ -916,7 +923,8 @@ export const ContactUpdateSchema = z
     phone1: z.string().optional().describe("Téléphone"),
     city: z.string().optional().describe("Ville"),
     title: z.string().optional().describe("Titre / fonction"),
-    note: z.string().optional().describe("Notes"),
+    state: stateField("contact", "État du contact : ID de `boond://dictionary/states/contacts` (Prospect, Client, Partenaire…)"),
+    note: z.string().optional().describe("Commentaires de l'onglet Information (informationComments)"),
   })
   .strict();
 
@@ -975,6 +983,13 @@ const opportunityWritableShape = {
   contactId: EntityIdSchema.optional().describe("ID du contact associé (relation contact)"),
   state: stateField("opportunity", "État de l'opportunité"),
   startDate: z.string().optional().describe("Date de début prévue (YYYY-MM-DD ou 'immediate')"),
+  duration: z
+    .number()
+    .int()
+    .optional()
+    .describe(
+      "Durée du besoin : ID du dictionnaire `setting.duration` (0 à 7 = nombre de mois, 255 = indéterminée). BoondManager ignore `endDate` sur une opportunité : c'est ce champ qui porte la durée."
+    ),
   endDate: z.string().optional().describe("Date de fin prévue (YYYY-MM-DD)"),
   note: z
     .string()
@@ -1379,7 +1394,23 @@ export const OrderCreateSchema = z
     startDate: z.string().optional().describe("Date de début couverte (YYYY-MM-DD)"),
     endDate: z.string().optional().describe("Date de fin couverte (YYYY-MM-DD)"),
     amountExcludingTax: z.number().optional().describe("Montant HT"),
-    customerAgreement: z.boolean().optional().describe("Accord client reçu"),
+    customerAgreement: z.boolean().optional().describe("Accord client reçu : à cocher (true) sur toute commande"),
+    paymentTerm: z
+      .number()
+      .int()
+      .optional()
+      .describe(
+        "Délai de paiement : ID du dictionnaire `setting.paymentTerm` (observé chez un client : 1 = 30 j net, 2 = 30 j fin de mois, 41 = 45 j net, 52 = 45 j fin de mois, 61 = 60 j net). Absent = 30 j net par défaut : toujours le demander à l'utilisateur."
+      ),
+    billingDetailId: EntityIdSchema.optional().describe(
+      "ID des coordonnées de facturation (relation billingDetail) déjà créées pour la société facturée. Absent = aucune, la facture ne pourra pas partir."
+    ),
+    deliveryIds: z
+      .array(EntityIdSchema)
+      .optional()
+      .describe(
+        "IDs des prestations à relier à la commande (relation deliveriesPurchases), pour facturer depuis leurs CRA. Remplace la liste existante."
+      ),
     schedules: z.array(z.record(z.string(), z.unknown())).optional().describe("Lignes/échéances de commande"),
     note: z.string().optional().describe("Notes / commentaires"),
   })
@@ -1395,6 +1426,22 @@ export const OrderUpdateSchema = z
     endDate: z.string().optional().describe("Date de fin couverte (YYYY-MM-DD)"),
     amountExcludingTax: z.number().optional().describe("Montant HT"),
     customerAgreement: z.boolean().optional().describe("Accord client reçu"),
+    paymentTerm: z
+      .number()
+      .int()
+      .optional()
+      .describe(
+        "Délai de paiement : ID du dictionnaire `setting.paymentTerm` (observé chez un client : 1 = 30 j net, 2 = 30 j fin de mois, 41 = 45 j net, 52 = 45 j fin de mois, 61 = 60 j net). Absent = 30 j net par défaut : toujours le demander à l'utilisateur."
+      ),
+    billingDetailId: EntityIdSchema.optional().describe(
+      "ID des coordonnées de facturation (relation billingDetail) déjà créées pour la société facturée. Absent = aucune, la facture ne pourra pas partir."
+    ),
+    deliveryIds: z
+      .array(EntityIdSchema)
+      .optional()
+      .describe(
+        "IDs des prestations à relier à la commande (relation deliveriesPurchases), pour facturer depuis leurs CRA. Remplace la liste existante."
+      ),
     schedules: z.array(z.record(z.string(), z.unknown())).optional().describe("Lignes/échéances de commande"),
     note: z.string().optional().describe("Notes"),
   })

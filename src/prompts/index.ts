@@ -1378,6 +1378,61 @@ export const PROMPTS: PromptDefinition[] = [
       return lines.filter(Boolean).join("\n");
     },
   },
+
+  {
+    name: "creer_commande",
+    title: "Créer une commande client",
+    description:
+      "Crée le bon de commande client d'une mission (obligatoire pour facturer depuis BoondManager) : vérification " +
+      "d'une commande existante, création depuis le BDC du client ou sans BDC, délai de paiement, accord client, " +
+      "coordonnées de facturation et prestation reliée.",
+    argsSchema: {
+      resource_id: z
+        .string()
+        .optional()
+        .describe("Consultant de la mission. " + ID_OR_NAME_HINT_RESOURCE),
+      consignes: z
+        .string()
+        .optional()
+        .describe("Précisions libres (ex: « BDC joint », « sans BDC, 60 j net », « référence xxx »)."),
+    },
+    domains: ["orders", "projects", "deliveries", "companies", "application"],
+    build: ({ resource_id, consignes }) => {
+      const lines: string[] = ["Crée la commande client de la mission dans BoondManager.", ""];
+      let resourceLit = "<RESOURCE_ID>";
+      if (resource_id) {
+        const r = resolveEntity(resource_id, "resource", "<RESOURCE_ID>");
+        if (r.preamble) lines.push(r.preamble);
+        resourceLit = r.idForFilter;
+      }
+      lines.push(
+        consignes ? `Consignes de l'utilisateur : « ${consignes} ».` : "",
+        "Étapes :",
+        "",
+        `**1. Retrouver la mission.** \`boond_resources_projects\` (\`id: "${resourceLit}"\`) donne le projet, la société et le contact ; \`boond_deliveries_search\` (\`resourceId: "${resourceLit}"\`) puis \`boond_deliveries_get\` donnent la prestation (dates, jours vendus, TJM de vente).`,
+        "",
+        "**2. Vérifier qu'aucune commande n'existe déjà** : `boond_projects_orders` sur le projet et `boond_orders_search` avec `companyId`. Si une commande existe : le dire, la résumer, et proposer de la modifier si besoin. Ne rien créer.",
+        "",
+        "**3. Aucune commande : première question à poser** : « On la crée depuis une commande client ? ». Attendre la réponse.",
+        "",
+        "**4a. Avec BDC client.** Lire le document et cibler en priorité : le **n° de commande** (→ `reference`, repris sur chaque facture), les **dates** (période → `startDate`/`endDate`, date du BDC → `orderDate`), le **prix total HT** (→ `amountExcludingTax`), les **conditions de règlement**. La société de la commande est **celle qu'on facture** (adresse de facturation), pas le client final. Client final et référence du contrat cadre vont dans `note`. Contrôler quantité × prix unitaire contre la prestation et signaler tout écart.",
+        "",
+        "**4b. Sans BDC client** (la commande reste obligatoire pour facturer). Société = client du projet ; dates = période de la prestation ; montant = **jours ouvrés de la période × TJM de vente** ; `note` : « Commande créée sans bon de commande client » + détail jours × TJM. Demander la référence à utiliser.",
+        "   - Si le nombre de jours ouvrés diffère des jours vendus de la prestation, **demander avant de créer**, sous la forme : « Je garde 30 j comme indiqué dans la prestation, ou je mets 33 j (11 j novembre + 22 j décembre) ? ».",
+        "",
+        "**5. Toujours demander le délai de paiement** (avec ou sans BDC) et le traduire en `paymentTerm` (dictionnaire `setting.paymentTerm` via `boond_application_dictionary`). Absent, BoondManager met 30 j net.",
+        "",
+        "**6. Récapitulatif et validation.** Présenter : société facturée, référence, période, montant HT, délai de paiement, accord client coché, commentaire. Ne pas écrire avant un « oui » explicite.",
+        "",
+        "**7. Créer** : revérifier juste avant qu'aucune commande n'est apparue, puis `boond_orders_create` avec `customerAgreement: true`, `projectId`, `companyId`, `paymentTerm`, `deliveryIds` (la prestation de l'étape 1) et `billingDetailId` si la société en a.",
+        "",
+        "**8. Modalités de facturation.** Relire avec `boond_orders_information` : `billingDetail` vide = la société n'a pas de coordonnées de facturation (adresse, TVA, SIRET, contact et email de facturation, mode d'envoi) ; les créer avant la première facture. Vérifier aussi `paymentTerm` et `deliveriesPurchases`.",
+        "",
+        "**9. Confirmer** : ID et référence de la commande, montant commandé, délai de paiement, prestation reliée, et ce qui reste à compléter."
+      );
+      return lines.filter(Boolean).join("\n");
+    },
+  },
 ];
 
 // ---- Assisted entry of entity arguments (`completions/complete`, issue #260) --

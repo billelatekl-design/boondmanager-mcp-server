@@ -130,6 +130,25 @@ describe("order body branches (#245)", () => {
     });
   });
 
+  it("maps payment term, billing details and linked deliveries (observed order 176, 2026-12-01)", async () => {
+    await handler("boond_orders_create")({
+      projectId: "129",
+      customerAgreement: true,
+      paymentTerm: 61,
+      billingDetailId: "59",
+      deliveryIds: ["193"],
+    });
+    expect(sentBody().data).toEqual({
+      type: "order",
+      attributes: { customerAgreement: true, paymentTerm: 61 },
+      relationships: {
+        project: { data: { id: "129", type: "project" } },
+        billingDetail: { data: { id: "59", type: "billingdetail" } },
+        deliveriesPurchases: { data: [{ id: "193", type: "delivery" }] },
+      },
+    });
+  });
+
   it("normalises schedules: amount fallbacks, date fallbacks, default title, id kept only as a string", async () => {
     await handler("boond_orders_create")({
       companyId: "5",

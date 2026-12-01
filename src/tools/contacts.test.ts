@@ -42,6 +42,16 @@ describe("registerContactTools", () => {
     expect(method).toBe("PUT");
   });
 
+  it("maps note to informationComments and forwards the state (observed 2026-12-01)", async () => {
+    registerContactTools(server);
+    const apiSpy = vi
+      .spyOn(boondClient, "apiRequest")
+      .mockResolvedValue({ data: { id: "9", type: "contact", attributes: {} } } as never);
+    await getHandler(server, "boond_contacts_update")({ id: "9", state: 7, note: "Plus sur SAP" });
+    const body = apiSpy.mock.calls[0][2] as { data: { attributes: Record<string, unknown> } };
+    expect(body.data.attributes).toEqual({ state: 7, informationComments: "Plus sur SAP" });
+  });
+
   it("should register CRUD tools + 6 tab tools = 11 total", () => {
     registerContactTools(server);
     expect(server.registerTool).toHaveBeenCalledTimes(11);

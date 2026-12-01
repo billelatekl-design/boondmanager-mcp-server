@@ -53,10 +53,14 @@ const ORDER_TABS: TabDefinition[] = [
 
 /** Maps convenience inputs and schedule shortcuts to the Boond JSON:API body. */
 function buildOrderBody(params: Record<string, unknown>): unknown {
-  const { id, companyId, projectId, ...rest } = params;
+  const { id, companyId, projectId, billingDetailId, deliveryIds, ...rest } = params;
   return buildJsonApiBody("order", orderAttributes(rest), id as string | undefined, {
     company: companyId ? { id: String(companyId), type: "company" } : undefined,
     project: projectId ? { id: String(projectId), type: "project" } : undefined,
+    billingDetail: billingDetailId ? { id: String(billingDetailId), type: "billingdetail" } : undefined,
+    deliveriesPurchases: Array.isArray(deliveryIds)
+      ? deliveryIds.map((deliveryId) => ({ id: String(deliveryId), type: "delivery" }))
+      : undefined,
   });
 }
 
@@ -101,7 +105,19 @@ export function registerOrderTools(server: McpServer): void {
 Returns: Liste des bons de commande correspondants.`,
   });
   registerGetTool(server, OPTS, { withTab: false });
-  registerCreateTool(server, OPTS, OrderCreateSchema, buildOrderBody);
+  registerCreateTool(server, OPTS, OrderCreateSchema, buildOrderBody, {
+    description: `Crée un bon de commande client dans BoondManager (obligatoire pour facturer depuis BoondManager).
+
+Quand : après avoir vérifié qu'aucune commande n'existe déjà (\`boond_projects_orders\`, \`boond_orders_search\` par société) ; pour le parcours complet (BDC client ou non, délai de paiement, écart de jours), suivre \`boond_workflow_creer_commande\`.
+Plutôt que : \`boond_orders_update\` si la commande existe déjà.
+
+- Écriture non idempotente : deux appels créent deux commandes.
+- La société est celle qu'on **facture**, pas le client final (qui va dans \`note\`).
+- \`customerAgreement: true\` systématiquement ; \`paymentTerm\` vaut 30 j net si omis : le demander.
+- Observé en réel le 01/12/2026 : référence, dates, montant, accord client et commentaire enregistrés. \`paymentTerm\`, \`billingDetailId\` et \`deliveryIds\` sont dérivés du modèle lu en API, pas encore éprouvés en écriture : relire avec \`boond_orders_information\`.
+
+Returns : confirmation, ID créé (\`structuredContent.id\`) et fiche du bon de commande.`,
+  });
   // Updates go through PUT /orders/{id}/information — the base resource
   // returns 405 on PATCH (issue #134, same root cause as #124).
   registerUpdateTool(server, OPTS, OrderUpdateSchema, buildOrderBody, {

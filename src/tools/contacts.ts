@@ -103,8 +103,10 @@ export function registerContactTools(server: McpServer): void {
     OPTS,
     ContactUpdateSchema,
     (params) => {
-      const { id, ...attrs } = params;
-      return buildJsonApiBody("contact", attrs, id as string);
+      // `note` is not a contact attribute: BoondManager accepted it and stored
+      // nothing (observed 2026-12-01). The tab's comment field is informationComments.
+      const { id, note, ...attrs } = params;
+      return buildJsonApiBody("contact", { ...attrs, informationComments: note }, id as string);
     },
     { method: "PUT", pathSuffix: "information" }
   );

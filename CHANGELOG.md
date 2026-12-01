@@ -7,6 +7,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Nouveau workflow `creer_commande` (prompt et outil `boond_workflow_creer_commande`) : vérifier qu'aucune commande n'existe, demander « On la crée depuis une commande client ? », extraire du BDC n° de commande, dates, prix total et conditions de règlement (société facturée, client final en commentaire), ou sans BDC calculer jours ouvrés × TJM de vente et demander en cas d'écart avec la prestation ; toujours demander le délai de paiement, cocher l'accord client, relier la prestation et vérifier les coordonnées de facturation.
+- `boond_orders_create` / `boond_orders_update` : `paymentTerm` (délai de paiement, `setting.paymentTerm`), `billingDetailId` (coordonnées de facturation) et `deliveryIds` (prestations reliées). Sans `paymentTerm`, BoondManager met 30 j net (observé le 2026-12-01). Corps dérivés du modèle lu en API, pas encore éprouvés en écriture.
+- `boond_positionings_update` : prix de vente, coût journalier et jours vendus (`averageDailyPriceExcludingTax`, `averageDailyCost`, `numberOfDaysInvoicedOrQuantity`), jusqu'ici saisis dans l'interface. Pas encore éprouvé en écriture.
+- `boond_opportunities_create` / `update` : `duration` (`setting.duration`), puisque BoondManager ignore `endDate` sur une opportunité (observé le 2026-11-18).
+- `boond_contacts_update` : `state` (Prospect, Client, Partenaire…).
 - Pièces jointes locales : `BOOND_MCP_UPLOAD_DIRS` développe `~`, `${HOME}` et `$HOME` ; s'il est défini mais vide (réglage laissé vide dans l'extension), le dossier Téléchargements de l'utilisateur est autorisé par défaut. Absent, la lecture locale reste désactivée.
 - Extension MCPB : nouveau réglage `upload_dirs` (« Dossier autorisé pour les pièces jointes », défaut `${HOME}/Downloads`) relié à `BOOND_MCP_UPLOAD_DIRS`, pour que `boond_documents_create` puisse joindre un fichier local (CV, bon de commande) par `filePath` sans relais d'upload.
 - `boond_candidates_update` : `availability` accepte une date `YYYY-MM-DD` en plus d'un ID du dictionnaire — c'est le choix « À partir de … » de l'interface, absent de `setting.availability`. Observé en réel le 2026-11-19 (date stockée et relue telle quelle).
@@ -14,6 +19,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- `boond_contacts_update` : `note` est envoyé en `informationComments`. L'attribut `note` était accepté par l'API sans rien enregistrer (observé le 2026-12-01).
+- Dossier technique (`boond_candidates_technical_data_update`, `boond_resources_technical_data_update`) : `summary` limité à 1 000 caractères, la limite au delà de laquelle BoondManager répond 422 (observé le 2026-11-20).
 - `boond_timesheets_create` / `boond_timesheets_update` : chaque ligne de CRA porte désormais `row: -1` (nouvelle ligne de grille) et, en production, `workUnitType.activityType: "production"`, comme l'interface BoondManager. Sans `row`, un PUT réel répondait 200 et n'enregistrait aucune ligne (échec silencieux observé le 2026-11-17). Forme relevée sur le sérialiseur de l'interface ; persistance encore à confirmer par une écriture réelle.
 
 ### Changed

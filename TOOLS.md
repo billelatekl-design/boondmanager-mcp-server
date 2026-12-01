@@ -3,7 +3,7 @@
 > Auto-generated from the server registrations. Do not edit by hand.
 > Regenerate with `npm run docs:tools` (CI fails if this file is stale).
 
-**238 tools** across **45 domains** · **24 prompts** · **48 resources** · **6 resource templates**.
+**239 tools** across **45 domains** · **25 prompts** · **48 resources** · **6 resource templates**.
 
 Hint legend: `read` (readOnlyHint), `write` (creates/updates), `delete` (destructiveHint), `idempotent` (idempotentHint), `open-world` (openWorldHint, e.g. paginated keyword search).
 
@@ -443,7 +443,7 @@ Hint legend: `read` (readOnlyHint), `write` (creates/updates), `delete` (destruc
 | `boond_webhooks_get` | Détails d'un(e) webhook | read · idempotent |
 | `boond_webhooks_search` | Rechercher des webhooks | read · idempotent · open-world |
 
-### workflow (24)
+### workflow (25)
 
 | Tool | Title | Hints |
 |---|---|---|
@@ -452,6 +452,7 @@ Hint legend: `read` (readOnlyHint), `write` (creates/updates), `delete` (destruc
 | `boond_workflow_attention_du_jour` | Qu'est-ce qui demande mon attention aujourd'hui ? | read · idempotent |
 | `boond_workflow_candidats_pour_opportunite` | Candidats correspondant à une opportunité | read · idempotent |
 | `boond_workflow_cartographie_competences` | Cartographie des compétences d'un périmètre | read · idempotent |
+| `boond_workflow_creer_commande` | Créer une commande client | read · idempotent |
 | `boond_workflow_cvs_a_mettre_a_jour` | Audit fraîcheur des CV / dossiers techniques | read · idempotent |
 | `boond_workflow_factures_a_relancer` | Factures impayées à relancer | read · idempotent |
 | `boond_workflow_fiche_consultant` | Fiche complète d'un collaborateur | read · idempotent |
@@ -472,7 +473,7 @@ Hint legend: `read` (readOnlyHint), `write` (creates/updates), `delete` (destruc
 | `boond_workflow_synthese_equipe` | Synthèse d'une équipe | read · idempotent |
 | `boond_workflow_traiter_note_de_frais` | Traiter un justificatif en note de frais | read · idempotent |
 
-## Prompts (24)
+## Prompts (25)
 
 Pre-orchestrated workflows surfaced via the MCP prompts API.
 
@@ -483,6 +484,7 @@ Pre-orchestrated workflows surfaced via the MCP prompts API.
 | `attention_du_jour` | Qu'est-ce qui demande mon attention aujourd'hui ? | — |
 | `candidats_pour_opportunite` | Candidats correspondant à une opportunité | `opportunity_id` |
 | `cartographie_competences` | Cartographie des compétences d'un périmètre | `manager_id?` `agency_id?` `top_n?` |
+| `creer_commande` | Créer une commande client | `resource_id?` `consignes?` |
 | `cvs_a_mettre_a_jour` | Audit fraîcheur des CV / dossiers techniques | `seuil_mois?` `manager_id?` |
 | `factures_a_relancer` | Factures impayées à relancer | `society_id?` |
 | `fiche_consultant` | Fiche complète d'un collaborateur | `resource_id` |

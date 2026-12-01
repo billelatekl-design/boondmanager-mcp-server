@@ -163,3 +163,25 @@ write against a test tenant should confirm the verb (a 405 means
 `informationComments` on contracts and purchases — `models.contract` /
 `models.purchase` have no `note`, so the create tools were sending an
 attribute the API ignored.
+
+
+## Orders, positionings, contacts: fields added from live use (2026-12-01)
+
+- **Orders** (`boond_orders_create`, observed live on order 176): `number`, `date`,
+  `startDate` / `endDate`, `turnoverOrderedExcludingTax`, `customerAgreement` and
+  `informationComments` persist. `paymentTerm` (`setting.paymentTerm`: 1 = 30 j net,
+  2 = 30 j fin de mois, 41 = 45 j net, 52 = 45 j fin de mois, 61 = 60 j net on the
+  tenant observed) defaults to 30 j net when omitted. `billingDetail` (type
+  `billingdetail`) and `deliveriesPurchases` (array of `delivery`) were set through the
+  UI and read back through `/orders/{id}/information`; the MCP body for them is derived
+  from that read, **not exercised in a write**. The process (check for an existing
+  order, BDC or not, payment term, working days × TJM) lives in the `creer_commande`
+  workflow, not in the create description.
+- **Positionings**: `averageDailyPriceExcludingTax`, `averageDailyCost`,
+  `numberOfDaysInvoicedOrQuantity` are attributes of the GET; the PUT carrying them is
+  **not exercised** (values were typed in the UI).
+- **Contacts**: `note` is not an attribute — the API answered 200 and stored nothing.
+  It is sent as `informationComments`. `state` uses `stateField("contact")`; the UI
+  changes it through the same `/information` PUT, the MCP path is **not exercised**.
+- **Opportunities**: `duration` (`setting.duration`, 0–7 months, 255 = indéterminée)
+  carries the length; `endDate` is ignored by BoondManager. **Not exercised** in a write.
