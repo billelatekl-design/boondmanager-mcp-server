@@ -627,7 +627,13 @@ export const PositioningUpdateSchema = z
     stateReasonDetail: z.string().optional().describe("Motif d'\u00e9tat : d\u00e9tail libre (stateReason.detail)"),
     startDate: z.string().optional().describe("Date de d\u00e9but (YYYY-MM-DD, ou cha\u00eene vide pour effacer)"),
     endDate: z.string().optional().describe("Date de fin (YYYY-MM-DD, ou cha\u00eene vide pour effacer)"),
-    informationComments: z.string().max(250).optional().describe("Commentaires (max 250 caract\u00e8res)"),
+    informationComments: z
+      .string()
+      .max(250)
+      .optional()
+      .describe(
+        "Commentaires (max 250 caract\u00e8res, remplace le texte existant). Sur un rejet : commencer par « Raison du rejet : … » et garder le commentaire existant."
+      ),
     averageDailyPriceExcludingTax: z.number().nonnegative().optional().describe("Tarif de vente journalier HT (TJM vendu)"),
     averageDailyCost: z.number().nonnegative().optional().describe("Coût journalier moyen HT (CJM / prix d'achat)"),
     numberOfDaysInvoicedOrQuantity: z

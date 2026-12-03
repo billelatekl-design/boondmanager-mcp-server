@@ -68,6 +68,14 @@ describe("registerPositioningTools", () => {
     expect(updateCall?.[1].annotations?.idempotentHint).toBe(true);
   });
 
+  it("documents the rejection rule: Rejeté state plus « Raison du rejet » in the comments", () => {
+    registerPositioningTools(server);
+    const updateCall = vi.mocked(server.registerTool).mock.calls.find((c) => c[0] === "boond_positionings_update");
+    const description = String(updateCall?.[1].description);
+    expect(description).toContain("Raison du rejet");
+    expect(description).toContain("informationComments");
+  });
+
   describe("boond_positionings_search handler", () => {
     function getSearchHandler() {
       registerPositioningTools(server);

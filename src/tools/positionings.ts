@@ -121,6 +121,8 @@ Returns: Liste des positionnements correspondants.`,
       title: "Modifier un positionnement",
       description: `Met à jour un positionnement existant dans BoondManager (PUT /positionings/{id}). Seuls les champs fournis sont modifiés ; \`stateReasonTypeOf\` / \`stateReasonDetail\` sont repliés en \`stateReason: { typeOf, detail }\`.
 
+**Rejeter un profil** : passer \`state\` à l'état « Rejeté » du dictionnaire, puis écrire la raison en tête de \`informationComments\` sous la forme « Raison du rejet : … », en conservant le commentaire existant (relire le positionnement d'abord, 250 caractères max). Ne pas compter sur \`stateReasonDetail\` : Boond l'ignore quand aucun motif n'est paramétré.
+
 Returns: Données mises à jour du positionnement.`,
       inputSchema: PositioningUpdateSchema,
       outputSchema: MutationOutputSchema,
